@@ -33,6 +33,7 @@ local DEFAULTS = {
   camera       = 0,     -- 1 = aim with the camera (nameplates on screen), 0 = with your character's facing
   fov          = 110,   -- camera horizontal field of view, degrees (turns screen positions into angles)
   debug        = 0,     -- 1 = one chat line per press
+  log          = 0,     -- 1 = keep a log of each press in SavedVariables (SmartTabLog), for tuning
   logMax       = 2000,  -- log lines kept in SavedVariables (SmartTabLog)
 }
 
@@ -42,11 +43,20 @@ local ST = {}                 -- helpers
 local idx, lastPress, lastView = 0, -100, nil
 local visited, history = {}, {}   -- mobs tabbed through in this cycle; their order (for Shift-Tab)
 
+-- The log may run LOG_SLACK lines past logMax; then it is cut back to the
+-- newest logMax lines in one copy, instead of shifting the table on every press.
+local LOG_SLACK = 200
+
 function ST.Log(s)
+  if CFG.log ~= 1 then return end
   table.insert(SmartTabLog, date("%H:%M:%S") .. string.format(" %.2f ", GetTime()) .. s)
   local n = table.getn(SmartTabLog)
   local max = CFG.logMax or 2000
-  while n > max do table.remove(SmartTabLog, 1); n = n - 1 end
+  if n > max + LOG_SLACK then
+    local keep, first = {}, n - max + 1
+    for i = first, n do keep[i - first + 1] = SmartTabLog[i] end
+    SmartTabLog = keep
+  end
 end
 
 function ST.Chat(s)
@@ -275,9 +285,11 @@ function SmartTab_Next()
   local ranked, err, view, label, facing = ST.Rank()
   if not ranked then ST.Fallback(err); return end
 
-  local lines = {}
-  for i = 1, table.getn(ranked) do table.insert(lines, ST.Describe(ranked[i])) end
-  ST.Log(string.format("press: view %s %.3f, facing %.3f, %d candidates: %s", label, view, facing, table.getn(ranked), table.concat(lines, " | ")))
+  if CFG.log == 1 then
+    local lines = {}
+    for i = 1, table.getn(ranked) do table.insert(lines, ST.Describe(ranked[i])) end
+    ST.Log(string.format("press: view %s %.3f, facing %.3f, %d candidates: %s", label, view, facing, table.getn(ranked), table.concat(lines, " | ")))
+  end
 
   if now - lastPress > CFG.cycle then
     visited, history = {}, {}
@@ -344,6 +356,7 @@ end
 -- /smarttab list          show settings in chat
 -- /smarttab <key> <num>   change a setting (e.g. /smarttab cone 40)
 -- /smarttab debug         toggle the chat line
+-- /smarttab log           toggle the press log (SmartTabLog)
 -- /smarttab reset         defaults
 -- /smarttab clearlog      empty SmartTabLog
 function ST.Slash(msg)
@@ -361,6 +374,12 @@ function ST.Slash(msg)
   if key == "debug" and val == "" then
     if CFG.debug == 1 then CFG.debug = 0 else CFG.debug = 1 end
     ST.Chat("debug " .. (CFG.debug == 1 and "on" or "off"))
+    return
+  end
+  if key == "log" and val == "" then
+    if CFG.log == 1 then CFG.log = 0 else CFG.log = 1 end
+    ST.Chat("press log " .. (CFG.log == 1 and "on" or "off"))
+    if SmartTabUI_Refresh then SmartTabUI_Refresh() end
     return
   end
   if key == "reset" then
@@ -396,6 +415,8 @@ f:SetScript("OnEvent", function()
     SmartTabLog = SmartTabLog or {}
     CFG = SmartTabDB
     for k, v in pairs(DEFAULTS) do if CFG[k] == nil then CFG[k] = v end end
+    -- log off: drop the old log so the SavedVariables file stays small
+    if CFG.log ~= 1 then SmartTabLog = {} end
     if type(GetPlayerFacing) ~= "function" or type(UnitPosition) ~= "function" then
       ST.Chat("SuperWoW not found: Tab will fall back to the normal targeting")
     end

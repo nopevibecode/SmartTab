@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1 - 2026-12-01
+
+- The press log is now off by default: new "Keep a log for tuning" option
+  (window check box or `/smarttab log`). With it off nothing is written, and
+  an old log is dropped on the next load, so SavedVariables stays small.
+- The log is trimmed in one batch every 200 lines instead of shifting all
+  2,000 entries on every press.
+
 ## 1.0 - 2026-11-18
 
 First release.

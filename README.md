@@ -42,10 +42,11 @@ client's erratic cycling.
 | `/smarttab list` | settings in chat |
 | `/smarttab <setting> <value>` | change one, e.g. `/smarttab cone 40` |
 | `/smarttab debug` | one chat line per press |
+| `/smarttab log` | keep a log of each press (off by default) |
 | `/smarttab reset` | defaults |
 | `/smarttab clearlog` | empty the press log |
 
 Macros: `/run SmartTab_Next()` and `/run SmartTab_Prev()`.
 
-Each press is logged (candidates, angles, scores) to `SmartTabLog` in
-SavedVariables, written on `/reload` or logout.
+With the press log on, each press (candidates, angles, scores) is written to
+`SmartTabLog` in SavedVariables on `/reload` or logout. It is off by default.

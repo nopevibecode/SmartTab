@@ -126,7 +126,7 @@ local function RefreshPreview()
   end
 end
 
-local W, H = 600, 690
+local W, H = 600, 714
 local C1, C2 = 30, 320
 
 local function Build()
@@ -220,9 +220,11 @@ local function Build()
   MakeCheck("minimap", "Minimap button", C2 - 4, y - 24, nil, true, function(on)
     if SmartTabUI_ShowMinimap then SmartTabUI_ShowMinimap(on) end
   end)
+  MakeCheck("log", "Keep a log for tuning", C1 - 4, y - 48,
+    "Writes each press (every candidate, its angle and score) to\nSavedVariables, saved on /reload or logout. Off: nothing is\nwritten, and the old log is dropped on the next load.")
 
   -- live preview
-  y = y - 60
+  y = y - 84
   Head(C1, y, "Live preview: what Tab would pick now (turn around to see it change)")
   previewMode = Label(C1, y - 18, "GameFontNormalSmall", W - 2 * C1)
   for i = 1, 6 do
